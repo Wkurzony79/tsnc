@@ -1,0 +1,10 @@
+media/tsnc_compression_ratio.png filter=lfs diff=lfs merge=lfs -text
+media/tsnc_sdk_architecture.png filter=lfs diff=lfs merge=lfs -text
+media/tsnc_flow.png filter=lfs diff=lfs merge=lfs -text
+media/tsnc_texture_encoder.png filter=lfs diff=lfs merge=lfs -text
+media/light/tsnc_encoder.png filter=lfs diff=lfs merge=lfs -text
+media/light/tsnc_network.png filter=lfs diff=lfs merge=lfs -text
+media/light/tsnc_texture_bundle.png filter=lfs diff=lfs merge=lfs -text
+media/dark/tsnc_network.png filter=lfs diff=lfs merge=lfs -text
+media/dark/tsnc_texture_bundle.png filter=lfs diff=lfs merge=lfs -text
+media/dark/tsnc_encoder.png filter=lfs diff=lfs merge=lfs -text
