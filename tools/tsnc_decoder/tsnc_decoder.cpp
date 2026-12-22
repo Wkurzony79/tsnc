@@ -702,42 +702,58 @@ static const TsncCommandLineDefinition s_commands[] = {
     {"format", "F", s_formatArgument, 1, TSNC_COMMAND_LINE_ONCE, formatCallback, "Specify the format to use for writing the decompressed images. Default is 'bmp'"},
     {"jpg-quality", "Q", s_qualityArgument, 1, TSNC_COMMAND_LINE_ONCE, jpegQualityCallback, "Specify the quality level to use when writing JPEG images. Default is '100'"}};
 
+static TsncReturnCode ensureSingleDirectory(const char* path)
+{
+    if (TSNC_MKDIR(path) == 0)
+        return TSNC_OK;
+
+    if (errno != EEXIST)
+        return TSNC_ERROR_IO;
+
+    struct stat pathInfo;
+    return stat(path, &pathInfo) == 0 && TSNC_ISDIR(pathInfo.st_mode) ? TSNC_OK : TSNC_ERROR_IO;
+}
+
 static TsncReturnCode ensureDirectory(const char* path)
 {
     TSNC_RETURN_ON_ERROR(path, TSNC_ERROR_FILE_NOT_FOUND);
     TSNC_RETURN_ON_ERROR(*path != '\0', TSNC_ERROR_FILE_NOT_FOUND);
 
-    char buffer[TSNC_MAX_PATH];
+    const size_t pathLength = strlen(path);
+    TSNC_RETURN_ON_ERROR(pathLength < TSNC_MAX_PATH, TSNC_ERROR_INVALID_ARGUMENT);
 
+    char buffer[TSNC_MAX_PATH];
     strncpy(buffer, path, sizeof(buffer) - 1);
     buffer[sizeof(buffer) - 1] = '\0';
+
+    size_t trimmedLength = pathLength;
+    while (trimmedLength > 1 && (buffer[trimmedLength - 1] == '\\' || buffer[trimmedLength - 1] == '/'))
+    {
+        if (trimmedLength == 3 && buffer[1] == ':')
+            break;
+        buffer[--trimmedLength] = '\0';
+    }
 
     for (char* currentSubPath = buffer; *currentSubPath; ++currentSubPath)
     {
         if (*currentSubPath == '\\' || *currentSubPath == '/')
         {
-            char saved = *currentSubPath;
+            if (currentSubPath == buffer || currentSubPath[-1] == '\\' || currentSubPath[-1] == '/' || (currentSubPath == buffer + 2 && buffer[1] == ':'))
+                continue;
 
-            *currentSubPath = '\0';
+            const char saved = *currentSubPath;
+            *currentSubPath  = '\0';
 
-            if (strlen(buffer) > 0)
-            {
-                if (TSNC_MKDIR(buffer) != 0 && errno != EEXIST)
-                {
-                    return TSNC_ERROR_IO;
-                }
-            }
+            const TsncReturnCode returnCode = ensureSingleDirectory(buffer);
 
             *currentSubPath = saved;
+
+            if (returnCode != TSNC_OK)
+                return returnCode;
         }
     }
 
-    if (TSNC_MKDIR(buffer) != 0 && errno != EEXIST)
-    {
-        return TSNC_ERROR_IO;
-    }
-
-    return TSNC_OK;
+    return ensureSingleDirectory(buffer);
 }
 
 static int32_t runDecoder(int32_t argc, const char** argv, TsncCliLogger* logger)
